@@ -1,0 +1,152 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  password      String
+  name          String
+  phone         String?
+  role          Role           @default(CUSTOMER)
+  shopId        String?
+  shop          Shop?          @relation(fields: [shopId], references: [id])
+  points        Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  reservations  Reservation[]
+  reviews       Review[]
+  coupons       UserCoupon[]
+}
+
+enum Role {
+  CUSTOMER
+  OWNER
+  ADMIN
+}
+
+model Shop {
+  id          String      @id @default(cuid())
+  name        String
+  address     String
+  district    String
+  image       String?
+  rating      Float       @default(0)
+  reviewCount Int         @default(0)
+  openTime    String
+  closeTime   String
+  category    String[]
+  priceRange  String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  stylists    Stylist[]
+  menus       Menu[]
+  reservations Reservation[]
+  reviews     Review[]
+  portfolios  Portfolio[]
+  coupons     Coupon[]
+  users       User[]
+}
+
+model Stylist {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name        String
+  experience  Int
+  specialty   String
+  image       String?
+  rating      Float    @default(0)
+  createdAt   DateTime @default(now())
+  reservations Reservation[]
+}
+
+model Menu {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name      String
+  price     Int
+  duration  Int
+  category  String
+  createdAt DateTime @default(now())
+  reservations Reservation[]
+}
+
+model Reservation {
+  id          String            @id @default(cuid())
+  shopId      String
+  shop        Shop              @relation(fields: [shopId], references: [id])
+  stylistId   String
+  stylist     Stylist           @relation(fields: [stylistId], references: [id])
+  menuId      String
+  menu        Menu              @relation(fields: [menuId], references: [id])
+  userId      String
+  user        User              @relation(fields: [userId], references: [id])
+  date        String
+  time        String
+  status      ReservationStatus @default(PENDING)
+  totalPrice  Int
+  couponId    String?
+  coupon      Coupon?           @relation(fields: [couponId], references: [id])
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  rating    Int
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Portfolio {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id])
+  stylistId   String?
+  image       String
+  description String?
+  likes       Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model Coupon {
+  id          String       @id @default(cuid())
+  shopId      String
+  shop        Shop         @relation(fields: [shopId], references: [id])
+  name        String
+  discount    Int
+  minPrice    Int
+  validUntil  DateTime
+  totalCount  Int
+  usedCount   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  users       UserCoupon[]
+  reservations Reservation[]
+}
+
+model UserCoupon {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  couponId  String
+  coupon    Coupon   @relation(fields: [couponId], references: [id])
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
