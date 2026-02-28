@@ -1,0 +1,87 @@
+// prisma/schema.prisma — 리마인더 발송 추적 필드 추가
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  phone     String    @unique
+  name      String
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+}
+
+model Service {
+  id        String    @id @default(cuid())
+  name      String
+  duration  Int       // 분 단위
+  price     Int
+  bookings  Booking[]
+}
+
+model Staff {
+  id           String         @id @default(cuid())
+  name         String
+  bookings     Booking[]
+  availability Availability[]
+}
+
+model Booking {
+  id              String        @id @default(cuid())
+  user            User          @relation(fields: [userId], references: [id])
+  userId          String
+  staff           Staff         @relation(fields: [staffId], references: [id])
+  staffId         String
+  service         Service       @relation(fields: [serviceId], references: [id])
+  serviceId       String
+  startTime       DateTime
+  endTime         DateTime
+  status          BookingStatus @default(PENDING)
+  reminderSentAt  DateTime?     // 리마인더 중복 발송 방지
+  payment         Payment?
+  createdAt       DateTime      @default(now())
+
+  @@index([staffId, startTime])   // 슬롯 조회 성능
+  @@index([status, startTime])    // 리마인더 크론 성능
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  booking        Booking       @relation(fields: [bookingId], references: [id])
+  bookingId      String        @unique
+  amount         Int
+  status         PaymentStatus @default(PENDING)
+  tossOrderId    String        @unique  // 결제 요청 시 생성 (orderId)
+  tossPaymentKey String?                // 승인 완료 후 저장 (환불 시 사용)
+  paidAt         DateTime?
+}
+
+model Availability {
+  id        String @id @default(cuid())
+  staff     Staff  @relation(fields: [staffId], references: [id])
+  staffId   String
+  dayOfWeek Int    // 0=일 ~ 6=토
+  startTime String // "09:00"
+  endTime   String // "18:00"
+
+  @@unique([staffId, dayOfWeek])
+}
+
+enum BookingStatus {
+  PENDING    // 예약 생성 (결제 전)
+  CONFIRMED  // 결제 완료
+  CANCELLED  // 취소
+  COMPLETED  // 시술 완료
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+}
